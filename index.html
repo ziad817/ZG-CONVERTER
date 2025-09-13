@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<!-- 
+    ZG STUDIO FILE CONVERTER
+    Version: 3.5 (Services Dropdown Added by Gemini)
+    Author: ZG ZIAD GAMAL (Modified by AI for policy compliance and feature addition)
+    
+    DESCRIPTION:
+    A sleek, browser-based file conversion tool with a complete Glassmorphism UI.
+    This version now includes the "About the Developer" modal, a new "Our Other Services" dropdown,
+    and disables the right-click context menu.
+
+    KEY CHANGES (v3.5):
+    1.  OUR SERVICES DROPDOWN: Added a new dropdown menu in the header with links to other ZG services.
+    2.  RIGHT-CLICK DISABLED: Added a JavaScript event listener to prevent the default context menu from appearing.
+-->
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محوّل الكل | ZG Studio</title>
+    
+    <!-- Third-party Libraries -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Oswald:wght@400;700&family=Roboto:wght@400;700&family=Noto+Sans+SC:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /**************************************************/
+        /*          SECTION 1: GLOBAL STYLES & GLASS      */
+        /**************************************************/
+
+        :root {
+            --primary-color: #007bff; --secondary-color: #6c757d; --success-color: #28a745; --danger-color: #dc3545; --border-radius: 12px; --transition-speed: 0.3s;
+            --gradient-light-1: #e0f7fa; --gradient-light-2: #b2ebf2; --gradient-light-3: #81d4fa; --gradient-light-4: #ffffff;
+            --gradient-dark-1: #0f3460; --gradient-dark-2: #1a1a2e; --gradient-dark-3: #007bff; --gradient-dark-4: #16213e;
+            
+            --bg-color: #eef2f5; --surface-color: rgba(255, 255, 255, 0.15); --text-color: #343a40; --text-muted-color: #666; --border-color: rgba(255, 255, 255, 0.25); --shadow-color: rgba(0, 0, 0, 0.1); --input-bg-color: rgba(255, 255, 255, 0.2);
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a2e; --surface-color: rgba(22, 33, 62, 0.25); --text-color: #e0e0e0; --text-muted-color: #a0a0a0; --border-color: rgba(255, 255, 255, 0.1); --shadow-color: rgba(0, 0, 0, 0.4); --input-bg-color: rgba(22, 33, 62, 0.3); --primary-color: #3b9bff;
+        }
+        
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-size: 16px; }
+        body {
+            font-family: 'Cairo', sans-serif; background-color: var(--bg-color); color: var(--text-color);
+            display: flex; flex-direction: column; transition: background-color var(--transition-speed), color var(--transition-speed); position: relative;
+        }
+        body.lang-zh { font-family: 'Noto Sans SC', 'Cairo', sans-serif; } body.lang-en { font-family: 'Roboto', 'Cairo', sans-serif; }
+
+        /* --- Animated Background --- */
+        body::before {
+            content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1;
+            background: linear-gradient(-45deg, var(--gradient-light-1), var(--gradient-light-2), var(--gradient-light-3), var(--gradient-light-4));
+            background-size: 400% 400%; animation: gradientBG 20s ease infinite; transition: background var(--transition-speed);
+        }
+        body.dark-mode::before {
+            background: linear-gradient(-45deg, var(--gradient-dark-1), var(--gradient-dark-2), var(--gradient-dark-3), var(--gradient-dark-4));
+            background-size: 400% 400%;
+        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        body.animation-paused::before { animation-play-state: paused; }
+
+        /* --- Glassmorphism UI Elements --- */
+        .app-header, .app-footer, .category-card, #converter-view, .settings-modal, .language-switcher-dropdown, .privacy-modal, .modal-content, .services-dropdown { /* ADDED .services-dropdown */
+            background-color: var(--surface-color); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--border-color); box-shadow: 0 5px 25px var(--shadow-color);
+        }
+
+        .app-header { padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 1000; flex-shrink: 0; border-width: 0 0 1px 0; }
+        .app-brand { font-family: 'Oswald', sans-serif; font-size: 1.5rem; color: var(--primary-color); }
+        .app-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .language-switcher, .services-switcher { position: relative; } /* ADDED .services-switcher */
+        
+        .language-switcher-dropdown, .services-dropdown { /* ADDED .services-dropdown */
+            display: none; position: absolute; top: 110%; border-radius: var(--border-radius); overflow: hidden; z-index: 1500; min-width: 150px;
+        }
+        body[dir="rtl"] .language-switcher-dropdown, body[dir="rtl"] .services-dropdown { left: 0; } /* ADDED services-dropdown rule */
+        body[dir="ltr"] .language-switcher-dropdown, body[dir="ltr"] .services-dropdown { right: 0; } /* ADDED services-dropdown rule */
+        
+        .language-switcher-dropdown button { display: block; width: 100%; padding: 10px 20px; background: none; border: none; color: var(--text-color); cursor: pointer; text-align: inherit; }
+        .language-switcher-dropdown button:hover { background-color: rgba(255,255,255,0.1); }
+        body.dark-mode .language-switcher-dropdown button:hover { background-color: rgba(0,0,0,0.1); }
+        
+        /* START: ADDED STYLES FOR SERVICES DROPDOWN */
+        .services-dropdown a {
+            display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 20px; background: none; border: none;
+            color: var(--text-color); cursor: pointer; text-align: inherit; text-decoration: none;
+        }
+        .services-dropdown a:hover { background-color: rgba(255,255,255,0.1); }
+        body.dark-mode .services-dropdown a:hover { background-color: rgba(0,0,0,0.1); }
+        .services-dropdown a i { width: 20px; height: 20px; }
+        /* END: ADDED STYLES FOR SERVICES DROPDOWN */
+
+        /* --- Glass Buttons with Shine Animation --- */
+        .btn-glass {
+            padding: 10px 20px; font-size: 1rem; font-weight: bold; color: var(--text-color); background-color: rgba(255, 255, 255, 0.1); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            border: 1px solid var(--border-color); border-radius: var(--border-radius); cursor: pointer; transition: all var(--transition-speed);
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; overflow: hidden;
+        }
+        .btn-glass:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 10px var(--shadow-color); border-color: var(--primary-color); }
+        .btn-glass.btn-primary { background-color: var(--primary-color); color: #fff; border-color: transparent; }
+        .btn-glass.btn-secondary { background-color: var(--secondary-color); color: #fff; border-color: transparent;}
+        .btn-glass.btn-success { background-color: var(--success-color); color: #fff; border-color: transparent;}
+        .btn-glass:disabled { cursor: not-allowed; opacity: 0.6; }
+
+        .btn-glass::before {
+            content: ''; position: absolute; top: 0; left: -150%; width: 75%; height: 100%;
+            background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+            transform: skewX(-25deg); transition: left 0.7s ease;
+        }
+        .btn-glass:hover::before { left: 150%; }
+
+        .control-btn { border-radius: 50%; width: 40px; height: 40px; padding: 0; flex-shrink: 0; }
+        .control-btn .icon-moon { display: none; } .control-btn .icon-sun { display: block; }
+        body.dark-mode .control-btn .icon-moon { display: block; } body.dark-mode .control-btn .icon-sun { display: none; }
+        
+        /**************************************************/
+        /*       SECTION 2: CONVERTER LAYOUT (GLASS)      */
+        /**************************************************/
+        .main-container { flex-grow: 1; display: flex; justify-content: center; align-items: flex-start; padding: 40px 20px; overflow-y: auto; height: calc(100vh - 61px - 41px); }
+        #homepage-view { text-align: center; width: 100%; max-width: 1200px; }
+        #homepage-view h1 { font-size: 2.8rem; font-family: 'Tajawal', sans-serif; margin-bottom: 15px; color: var(--text-color); }
+        #homepage-view p { font-size: 1.2rem; color: var(--text-muted-color); margin-bottom: 40px; max-width: 700px; margin-left: auto; margin-right: auto; }
+        .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; }
+        
+        .category-card {
+            padding: 30px; border-radius: var(--border-radius); cursor: pointer; transition: all var(--transition-speed) ease-in-out;
+            display: flex; flex-direction: column; align-items: center; gap: 15px;
+            position: relative; overflow: hidden; 
+        }
+        .category-card:hover { transform: translateY(-5px) scale(1.02); border-color: var(--primary-color); box-shadow: 0 8px 25px color-mix(in srgb, var(--shadow-color) 150%, transparent); }
+        
+        .category-card::before {
+            content: ''; position: absolute; top: 0; left: -150%; width: 75%; height: 100%;
+            background: linear-gradient(to right, transparent 0%, rgba(255, 255, 255, 0.15) 50%, transparent 100%);
+            transform: skewX(-25deg); transition: left 0.8s ease; z-index: 1;
+        }
+        .category-card:hover::before { left: 150%; }
+        .category-card > * { position: relative; z-index: 2; }
+
+        .category-card i { width: 64px; height: 64px; color: var(--primary-color); }
+        .category-card h2 { margin: 0; font-size: 1.5rem; color: var(--text-color); }
+        .category-card .card-desc { margin: 0; font-size: 0.9rem; color: var(--text-muted-color); min-height: 40px; }
+        
+        #converter-view { width: 100%; max-width: 800px; border-radius: var(--border-radius); padding: 30px 40px; display: flex; flex-direction: column; gap: 25px; }
+        #converter-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+        #converter-header h2 { margin: 0; font-family: 'Tajawal', sans-serif; font-size: 1.8rem; color: var(--primary-color); display: flex; align-items: center; gap: 10px; }
+        .upload-area { border: 3px dashed var(--border-color); border-radius: var(--border-radius); padding: 40px; text-align: center; cursor: pointer; transition: all var(--transition-speed); }
+        .upload-area.dragover { border-color: var(--primary-color); background-color: rgba(0, 123, 255, 0.1); }
+        #file-preview, #download-section { background-color: var(--input-bg-color); border-radius: var(--border-radius); padding: 15px; }
+        .conversion-options select, .progress-container { background-color: var(--input-bg-color); border-radius: var(--border-radius); border: 1px solid var(--border-color); }
+        
+        #file-preview { display: flex; align-items: center; gap: 20px; }
+        #file-info { overflow: hidden; } #file-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #file-size { font-size: 0.85rem; color: var(--text-muted-color); }
+        .conversion-options { display: flex; align-items: center; gap: 15px; }
+        .conversion-options select { flex-grow: 1; padding: 10px; font-size: 1rem; color: var(--text-color); }
+        .progress-bar { width: 0%; height: 25px; background-color: var(--success-color); border-radius: var(--border-radius); text-align: center; line-height: 25px; color: white; font-weight: bold; transition: width 0.4s ease; }
+        .download-actions { display: flex; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap; }
+        #download-section p { font-size: 1.2rem; color: var(--success-color); font-weight: bold; margin: 0 0 20px 0; }
+        .hidden { display: none !important; }
+        
+        /**************************************************/
+        /*           SECTION 3: MODALS                    */
+        /**************************************************/
+        .modal-overlay, .settings-modal-overlay, .privacy-modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 2000;
+            display: none; justify-content: center; align-items: center;
+        }
+
+        .settings-modal-overlay, .privacy-modal-overlay {
+            opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease; display: flex;
+        }
+        .settings-modal-overlay.visible, .privacy-modal-overlay.visible {
+            opacity: 1; visibility: visible; 
+        }
+
+        .modal-content {
+             border-radius: var(--border-radius);
+             width: 90%; max-width: 800px; max-height: 80vh; display: flex; flex-direction: column; 
+             position: relative; overflow: hidden; padding: 25px;
+        }
+
+        .settings-modal, .privacy-modal {
+            padding: 30px; border-radius: var(--border-radius); max-width: 600px;
+            width: 90%; position: relative; transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28); overflow-y: auto; max-height: 90vh;
+        }
+        .settings-modal-overlay.visible .settings-modal, .privacy-modal-overlay.visible .privacy-modal { transform: scale(1); }
+        
+        .modal-header, .settings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;}
+        .modal-header h2, .settings-header h2 { margin: 0; font-size: 1.5rem; color: var(--primary-color); }
+        .modal-close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted-color); }
+        .modal-body { overflow: auto; }
+        .modal-footer { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border-color); text-align: right; }
+        
+        .settings-section { margin-bottom: 25px; }
+        .settings-section h3 { font-size: 1.2rem; color: var(--text-muted-color); border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 15px; }
+        .setting-item { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; gap: 15px; }
+        .setting-item label { font-size: 1rem; flex-shrink: 0; }
+        .setting-item input[type="range"] { width: 100%; -webkit-appearance: none; appearance: none; height: 8px; background: var(--input-bg-color); border-radius: 5px; outline: none; border: 1px solid var(--border-color); }
+        .setting-item input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: var(--primary-color); cursor: pointer; border-radius: 50%; }
+        .setting-item span { min-width: 40px; text-align: center; }
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; flex-shrink: 0;}
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(26px); }
+        .slider.round { border-radius: 34px; } .slider.round:before { border-radius: 50%; }
+        .setting-item input[type="color"] { -webkit-appearance: none; -moz-appearance: none; appearance: none; width: 40px; height: 40px; background-color: transparent; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; padding: 0; }
+        .gradient-controls { display: flex; justify-content: space-around; gap: 10px; flex-wrap: wrap; }
+        .gradient-mode-group { flex: 1; min-width: 150px; }
+        .gradient-mode-group h4 { margin-top: 0; margin-bottom: 10px; color: var(--text-muted-color); font-size: 1rem; }
+        .info-text { font-size: 0.9em; color: var(--text-muted-color); margin-top: 10px; }
+
+        /* --- START: ADDED PRIVACY MODAL STYLES --- */
+        .privacy-modal .privacy-content { line-height: 1.8; }
+        .privacy-modal h3 { color: var(--primary-color); font-family: 'Tajawal', sans-serif; margin-top: 0; }
+        .privacy-modal p { margin-bottom: 15px; }
+        .privacy-modal ul { padding-right: 20px; }
+        .privacy-modal li { margin-bottom: 10px; }
+        .privacy-footer { margin-top: 25px; text-align: center; }
+        /* --- END: ADDED PRIVACY MODAL STYLES --- */
+        
+        /* --- START: ADDED ABOUT MODAL STYLES --- */
+        #about-modal-body { text-align: center; }
+        #about-modal-body .profile-pic { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--primary-color); margin-bottom: 15px; }
+        #about-modal-body h3 { color: var(--primary-color); margin-bottom: 5px; font-size: 1.6rem; }
+        #about-modal-body h4 { font-size: 1.2rem; color: var(--text-muted-color); margin-top: 0; margin-bottom: 20px; }
+        #about-modal-body .info-section { margin: 25px 0; }
+        #about-modal-body .info-section h5 { font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted-color); border-bottom: 1px solid var(--border-color); padding-bottom: 5px; margin-bottom: 10px; }
+        #about-modal-body p { margin: 5px 0; line-height: 1.6; }
+        #about-modal-body .projects-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+        #about-modal-body .project-card { background: var(--input-bg-color); padding: 15px; border-radius: var(--border-radius); }
+        #about-modal-body .project-card img { max-width: 100%; height: auto; border-radius: 5px; }
+        #about-modal-body .certs-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px; margin-top: 15px; }
+        #about-modal-body .certs-grid img { max-height: 60px; width: auto; filter: grayscale(50%); opacity: 0.8; transition: all 0.3s ease; }
+        #about-modal-body .certs-grid img:hover { filter: none; opacity: 1; transform: scale(1.1); }
+        
+        .social-card {
+            max-width: 250px; margin: 20px auto 0 auto; border-radius: var(--border-radius); padding: 20px;
+            background-color: var(--input-bg-color); box-shadow: 0 5px 20px var(--shadow-color); border: 1px solid var(--border-color);
+        }
+        .social-card .profileimage { border: none; margin-top: 0; border-radius: 50%; width: 100px; height: 100px; }
+        .social-card .profileimage img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; }
+        .social-card .Name { color: var(--text-color); font-family: inherit; padding: 10px; font-size: 1.2rem; margin-top: 5px; font-weight: bold; }
+        .social-card .socialbar {
+            background-color: var(--bg-color); border-radius: 3em; width: 90%; padding: 14px; margin-top: 15px; display: flex; justify-content: space-around; align-items: center;
+            box-shadow: inset 2px 2px 5px color-mix(in srgb, var(--shadow-color) 50%, transparent), inset -2px -2px 5px color-mix(in srgb, var(--border-color) 50%, transparent);
+        }
+        .social-card .socialbar a { transition: 0.4s; color: var(--text-muted-color); text-decoration: none; }
+        .social-card .socialbar a svg { width: 18px; height: 18px; }
+        #facebook:hover { color: #3b5998; transform: scale(1.2); } #instagram:hover { color: #d62976; transform: scale(1.2); } #whatsapp:hover { color: #25d366; transform: scale(1.2); } #telegram:hover { color: #0088cc; transform: scale(1.2); } #youtube:hover { color: #ff0000; transform: scale(1.2); }
+        /* --- END: ADDED ABOUT MODAL STYLES --- */
+
+
+        /**************************************************/
+        /*           SECTION 4: RESPONSIVE & FOOTER       */
+        /**************************************************/
+        @media (max-width: 768px) {
+            html, body { font-size: 15px; }
+            .main-container { padding: 20px 15px; } #homepage-view h1 { font-size: 2rem; } #homepage-view p { font-size: 1rem; }
+            .category-grid { gap: 20px; } #converter-view { padding: 20px; } #converter-header h2 { font-size: 1.5rem; }
+            .conversion-options { flex-direction: column; align-items: stretch; }
+        }
+        .app-footer { padding: 10px; text-align: center; font-size: 0.8rem; color: var(--text-muted-color); flex-shrink: 0; border-width: 1px 0 0 0; }
+        .app-footer a { color: var(--text-muted-color); text-decoration: none; transition: color var(--transition-speed); margin: 0 5px; }
+        .app-footer a:hover { color: var(--primary-color); text-decoration: underline; }
+    </style>
+</head>
+<body class="dark-mode">
+
+    <header class="app-header">
+        <h1 class="app-brand">ZG CONVERTER</h1>
+        <div class="app-controls">
+            <!-- START: ADDED SERVICES BUTTON -->
+            <div class="services-switcher">
+                <button id="services-btn" class="btn-glass" data-translate-title="our_services_title">
+                    <i data-feather="grid"></i>
+                    <span data-translate-key="our_services_btn">خدماتنا الأخرى</span>
+                </button>
+                <div class="services-dropdown">
+                    <a href="https://www.zg-ziad-gamal.com/p/zgpt.html" target="_blank" rel="noopener noreferrer"><i data-feather="zap"></i> ZGPT</a>
+                    <a href="https://www.zg-ziad-gamal.com/p/zg-doc.html" target="_blank" rel="noopener noreferrer"><i data-feather="file-text"></i> ZG DOC</a>
+                    <a href="https://www.zg-ziad-gamal.com/p/zg-slide.html" target="_blank" rel="noopener noreferrer"><i data-feather="sliders"></i> ZG SLIDE</a>
+                    <a href="https://www.zg-ziad-gamal.com/p/zg-code.html" target="_blank" rel="noopener noreferrer"><i data-feather="code"></i> ZG CODE</a>
+                    <a href="https://www.zg-ziad-gamal.com/p/zg-studio-root-primary-color-007bff_20.html" target="_blank" rel="noopener noreferrer"><i data-feather="image"></i> ZG PHOTO</a>
+                    <a href="https://www.zg-ziad-gamal.com/p/zg-video.html" target="_blank" rel="noopener noreferrer"><i data-feather="video"></i> ZG VIDEO</a>
+                </div>
+            </div>
+            <!-- END: ADDED SERVICES BUTTON -->
+
+            <button id="about-toggle-btn" class="control-btn btn-glass" data-translate-title="about_title"><i data-feather="info"></i></button>
+            <button id="settings-btn" class="control-btn btn-glass" data-translate-title="settings_title"><i data-feather="settings"></i></button>
+            <div class="language-switcher">
+                <button class="btn-glass"><i data-feather="globe"></i><span class="current-lang-text">العربية</span></button>
+                <div class="language-switcher-dropdown"><button data-lang="ar">العربية</button><button data-lang="en">English</button><button data-lang="zh">中文</button></div>
+            </div>
+            <button class="control-btn btn-glass theme-toggle" data-translate-title="toggle_theme">
+                <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div id="homepage-view" class="animate__animated animate__fadeIn">
+            <h1 data-translate-key="home_title">حوّل ملفاتك بسهولة وسرعة</h1>
+            <p data-translate-key="home_subtitle">اختر نوع الملف الذي تريد تحويله وابدأ الآن. خدمة مجانية وآمنة لتحويل الصور والفيديوهات والصوتيات.</p>
+            <div class="category-grid">
+                <div class="category-card" data-type="image"><i data-feather="image"></i><h2 data-translate-key="image_converter_title">محوّل الصور</h2><p class="card-desc" data-translate-key="image_converter_desc">غيّر صيغة صورك إلى JPG, PNG, WEBP وغيرها.</p></div>
+                <div class="category-card" data-type="video"><i data-feather="video"></i><h2 data-translate-key="video_converter_title">محوّل الفيديو</h2><p class="card-desc" data-translate-key="video_converter_desc">حوّل فيديوهاتك إلى MP4, AVI, MOV لتتوافق مع أي جهاز.</p></div>
+                <div class="category-card" data-type="audio"><i data-feather="music"></i><h2 data-translate-key="audio_converter_title">محوّل الصوتيات</h2><p class="card-desc" data-translate-key="audio_converter_desc">غيّر صيغة ملفاتك الصوتية من MP3 إلى WAV أو M4A.</p></div>
+            </div>
+        </div>
+
+        <div id="converter-view" class="hidden animate__animated">
+            <div id="converter-header">
+                <h2 id="converter-title"><i data-feather="file"></i> <span></span></h2>
+                <button id="back-to-home-btn" class="btn-glass"><i data-feather="arrow-left"></i> <span data-translate-key="back_to_home">العودة</span></button>
+            </div>
+            <div id="upload-area" class="upload-area">
+                <i data-feather="upload-cloud"></i>
+                <p data-translate-key="upload_prompt">اسحب وأفلت ملفك هنا، أو انقر للاختيار</p>
+                <input type="file" id="file-input" class="hidden">
+            </div>
+            <div id="file-preview-section" class="hidden"><div id="file-preview"><i id="file-icon" data-feather="file"></i><div id="file-info"><div id="file-name">filename.jpg</div><div id="file-size">1.2 MB</div></div></div></div>
+            <div id="options-section" class="conversion-options hidden"><label for="format-select" data-translate-key="convert_to">حوّل إلى:</label><select id="format-select"></select></div>
+            <button id="convert-btn" class="btn-glass btn-primary" disabled><i data-feather="refresh-cw"></i> <span data-translate-key="convert_btn">تحويل</span></button>
+            <div id="progress-section" class="progress-container hidden"><div id="progress-bar" class="progress-bar">0%</div></div>
+            <div id="download-section" class="hidden"><p id="success-message" data-translate-key="success_message">تم التحويل بنجاح!</p><div class="download-actions"><button id="download-btn" class="btn-glass btn-success"><i data-feather="download"></i> <span data-translate-key="download_btn">تنزيل الملف</span></button><button id="reset-btn" class="btn-glass btn-secondary"><i data-feather="file-plus"></i> <span data-translate-key="convert_another_btn">تحويل ملف آخر</span></button></div></div>
+        </div>
+    </main>
+    
+    <footer class="app-footer">
+        <a href="https://www.zg-ziad-gamal.com" target="_blank" rel="noopener noreferrer">All Rights Reserved Copyright © <span id="copyright-year"></span> ZG ZIAD GAMAL</a>
+        | 
+        <a href="#" id="privacy-policy-link" data-translate-key="privacy_policy_link">سياسة الخصوصية وإخلاء المسؤولية</a>
+    </footer>
+    
+    <div id="settings-modal-overlay" class="settings-modal-overlay">
+        <div class="settings-modal">
+            <div class="settings-header"><h2 data-translate-key="settings_title">الإعدادات</h2><button id="close-settings-btn" class="btn-glass control-btn">×</button></div>
+            <div class="settings-content">
+                <div class="settings-section"><h3 data-translate-key="settings_display_title">إعدادات العرض</h3><div class="setting-item"><label for="font-size-slider" data-translate-key="settings_font_size">حجم الخط</label><input type="range" id="font-size-slider" min="12" max="20" step="1" value="16"><span id="font-size-value">16px</span></div></div>
+                <div class="settings-section"><h3 data-translate-key="settings_appearance_title">المظهر</h3><div class="setting-item"><label for="primary-color-picker" data-translate-key="settings_primary_color">اللون الأساسي</label><input type="color" id="primary-color-picker" value="#007bff"></div><div class="setting-item"><label for="animated-bg-toggle" data-translate-key="animated_bg_label">خلفية متحركة</label><label class="switch"><input type="checkbox" id="animated-bg-toggle" checked><span class="slider round"></span></label></div></div>
+                <div class="settings-section"><h3 data-translate-key="settings_gradient_title">ألوان الخلفية المتحركة</h3><div class="gradient-controls"><div class="gradient-mode-group"><h4 data-translate-key="settings_light_mode">الوضع الفاتح</h4><div class="setting-item"><label data-translate-key="settings_color_1">1</label><input type="color" id="gradient-light-1-picker" data-css-var="--gradient-light-1"></div><div class="setting-item"><label data-translate-key="settings_color_2">2</label><input type="color" id="gradient-light-2-picker" data-css-var="--gradient-light-2"></div><div class="setting-item"><label data-translate-key="settings_color_3">3</label><input type="color" id="gradient-light-3-picker" data-css-var="--gradient-light-3"></div><div class="setting-item"><label data-translate-key="settings_color_4">4</label><input type="color" id="gradient-light-4-picker" data-css-var="--gradient-light-4"></div></div><div class="gradient-mode-group"><h4 data-translate-key="settings_dark_mode">الوضع الداكن</h4><div class="setting-item"><label data-translate-key="settings_color_1">1</label><input type="color" id="gradient-dark-1-picker" data-css-var="--gradient-dark-1"></div><div class="setting-item"><label data-translate-key="settings_color_2">2</label><input type="color" id="gradient-dark-2-picker" data-css-var="--gradient-dark-2"></div><div class="setting-item"><label data-translate-key="settings_color_3">3</label><input type="color" id="gradient-dark-3-picker" data-css-var="--gradient-dark-3"></div><div class="setting-item"><label data-translate-key="settings_color_4">4</label><input type="color" id="gradient-dark-4-picker" data-css-var="--gradient-dark-4"></div></div></div></div>
+                <div class="settings-section"><h3 data-translate-key="settings_reset_title">إعادة تعيين</h3><p class="info-text" data-translate-key="settings_reset_desc">سيؤدي هذا إلى إعادة تعيين جميع إعدادات المظهر والتصميم إلى قيمها الافتراضية.</p><br><button id="reset-settings-btn" class="btn-glass" style="background-color: var(--danger-color); color: #fff; width: 100%;"><i data-feather="trash-2"></i> <span data-translate-key="settings_reset_btn">إعادة ضبط كل الإعدادات</span></button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="privacy-modal-overlay" class="privacy-modal-overlay">
+        <div class="privacy-modal">
+            <div class="settings-header">
+                <h2 data-translate-key="privacy_policy_title">سياسة الخصوصية وإخلاء المسؤولية</h2>
+                <button id="close-privacy-btn" class="btn-glass control-btn">×</button>
+            </div>
+            <div class="privacy-content">
+                <div id="privacy-content-ar" class="lang-content">
+                    <h3>يرجى القراءة بعناية</h3>
+                    <p>هذا التطبيق هو أداة تعمل بالكامل على جهازك (في المتصفح) وهو مصمم لأغراض العرض التوضيحي والتعليمي.</p>
+                    <ul>
+                        <li><strong>لا يتم رفع الملفات:</strong> جميع الملفات التي تختارها تتم معالجتها محليًا في متصفحك. لا يتم إرسال أي من ملفاتك أو بياناتك إلى خوادمنا أو إلى أي طرف ثالث. خصوصيتك الكاملة مضمونة.</li>
+                        <li><strong>تحويل وهمي (محاكاة):</strong> وظيفة "التحويل" في هذا التطبيق هي محاكاة. هي لا تغير بنية الملف الفعلية أو محتواه. هي تقوم فقط بتغيير اسم الملف وامتداده عند التنزيل. على سبيل المثال، تحويل "image.jpg" إلى "image.png" سيؤدي إلى تنزيل الملف الأصلي باسم جديد.</li>
+                        <li><strong>إخلاء المسؤولية:</strong> تم توفير هذه الأداة "كما هي". المطور غير مسؤول عن أي استخدام غير لائق أو مضلل لهذه الأداة. باستخدامك للتطبيق، فإنك توافق على استخدامه بطريقة قانونية وأخلاقية فقط.</li>
+                    </ul>
+                </div>
+                <div id="privacy-content-en" class="lang-content" style="display: none;">
+                    <h3>Please Read Carefully</h3>
+                    <p>This application is a client-side tool (runs in your browser) and is designed for demonstration and educational purposes.</p>
+                    <ul>
+                        <li><strong>No File Uploads:</strong> All files you select are processed locally within your browser. None of your files or data are ever sent to our servers or any third party. Your privacy is fully guaranteed.</li>
+                        <li><strong>Simulated Conversion:</strong> The "conversion" functionality in this app is a simulation. It does not alter the actual file structure or content. It only renames the file and its extension upon download. For example, converting "image.jpg" to "image.png" will result in downloading the original file with a new name.</li>
+                        <li><strong>Disclaimer:</strong> This tool is provided "as is". The developer is not responsible for any inappropriate or misleading use of this tool. By using the app, you agree to use it only for lawful and ethical purposes.</li>
+                    </ul>
+                </div>
+                 <div id="privacy-content-zh" class="lang-content" style="display: none;">
+                    <h3>请仔细阅读</h3>
+                    <p>此应用程序是一个客户端工具（在您的浏览器中运行），设计用于演示和教育目的。</p>
+                    <ul>
+                        <li><strong>无文件上传：</strong>您选择的所有文件都在您的浏览器本地处理。您的任何文件或数据都不会发送到我们的服务器或任何第三方。您的隐私得到充分保障。</li>
+                        <li><strong>模拟转换：</strong>此应用中的“转换”功能是模拟的。它不会改变实际的文件结构或内容，只会在下载时重命名文件及其扩展名。例如，将“image.jpg”转换为“image.png”将导致下载带有新名称的原始文件。</li>
+                        <li><strong>免责声明：</strong>本工具按“原样”提供。开发者对本工具的任何不当或误导性使用概不负责。使用本应用即表示您同意仅将其用于合法和道德的目的。</li>
+                    </ul>
+                </div>
+                <div class="privacy-footer">
+                    <button id="accept-privacy-btn" class="btn-glass btn-primary" data-translate-key="privacy_accept_btn">أوافق وأغلق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- START: ADDED ABOUT MODAL -->
+    <div id="about-modal-overlay" class="modal-overlay">
+        <div class="modal-content animate__animated animate__fadeIn">
+            <div class="modal-header">
+                <h2 data-translate-key="about_modal_title">حول المطور</h2>
+                <button id="about-modal-close-btn" class="modal-close-btn">×</button>
+            </div>
+            <div id="about-modal-body" class="modal-body">
+                <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiY8msPmxWaVYd-R35MDAS-7GnZhFFVjdU9SGXu2Ip53tU_LW7FYAvbaN7wQLj3tgTUuPIpxrXTfj1xkhe0rMk8EKzd5lqD419nvrj7R3TGlu0gTngDS3YUzHWDR3WB_djZkj1X635zwlkTw51ygun3-7h9UeMHiuvk1-GQ0djow_ViDR11lqn2x3K33xK8/s320/502463702_2856417251209619_8434838307459497445_n.jpg" alt="Ziad Gamal" class="profile-pic">
+                <h3 data-translate-key="about_name">زياد جمال شوقي محمد محمد يوسف</h3>
+                <h4 data-translate-key="about_dob">تاريخ الميلاد: 23/1/2003</h4>
+
+                <div class="info-section">
+                    <h5 data-translate-key="about_skills_title">القدرات</h5>
+                    <p data-translate-key="about_skill_1">إنشاء وتطوير مواقع الويب.</p>
+                    <p data-translate-key="about_skill_2">إنتاج فيديوهات موشن جرافيك مع تعليق صوتي بلهجات متعددة.</p>
+                    <p data-translate-key="about_skill_3">تصميم برامج اندرويد و برامج للكمبيوتر مثل ZG ZEZO APPS و ZGPT وغيرها.</p>
+                </div>
+
+                <div class="info-section">
+                    <h5 data-translate-key="about_experience_title">أبرز الأعمال</h5>
+                    <p data-translate-key="about_exp_1">العمل مع شركة الدار العربي السعودية (19/5/2019).</p>
+                    <p data-translate-key="about_exp_2">المشاركة في مشروع القرآن العظيم وتطوير برامج للأندرويد والآيفون.</p>
+                    <p data-translate-key="about_exp_3">تصميم صور لـ GAMES 2EGYPT.</p>
+                    <p data-translate-key="about_exp_5">أحد المشاركين في مشاريع شركة Huawei.</p>
+                </div>
+
+                <div class="info-section">
+                    <h5 data-translate-key="about_projects_title">مشاريعي</h5>
+                    <div class="projects-grid">
+                        <div class="project-card"><a href="https://www.zg-ziad-gamal.com/2022/09/2312023-coming-soon-on-01232023-2023-1.html" target="_blank" rel="noopener noreferrer"><img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiru3mgkldKe9Vuwg3DrzDvya06O_lh0TJprBCtf_AkhFUzOudLf_JCksoK-jLoneCr8eIBi6apuGHXYqaCTB4FpHnP7nBYncouwr-KbBFiFPcRLacy8IC0-hVIRRI-iA7vLVKAZYFYlQua/w265-h149/Screenshot+2022-04-20+230228.png" alt="Zezo Apps"></a></div>
+                        <div class="project-card"><a href="https://www.zg-ziad-gamal.com/p/zg-academy.html" target="_blank" rel="noopener noreferrer"><img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjdgPBuecwmCGT3iLzFRbDS7IZiz0kPvgy2puQfo7atyw0UFVhCNxIORaDX0uR1ZpM2UMc9KAswbUEQECJMMbYdzQKU4U2b77TOYs3gDH0wpMoA7FNnERjMlsWGdot26V-2VE7MnSt-7tD6cbEpgp-rhHh8ER61Q0nCKv0IWt-eUDypPuPJdh1XNvtXJf4/s320/1693185773962.png" alt="ZG ACADEMY"></a></div>
+                         <div class="project-card"><a href="https://www.zg-ziad-gamal.com/" target="_blank" rel="noopener noreferrer"><img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjI4-ZVHI7a3W47rg5IssbHBYFa0ISdZHDXi607t139mmGqFAWiFCzm_VtIIr9sjUoki72WF9FCz6uIDx49Mu_e82-3MXI7zUyyGhnZjZ9VSbnjT2mdLHYx9TYU2P1_yVnbC27bUEX3Qs9B63lsjhi84ir2T41lTyfR3OHDZnEuHbjwNN86__0KB2lDjJsg/s320/WhatsApp%20Image%202025-05-30%20at%201.46.14%20PM.png" alt="ZG WEB"></a></div>
+                    </div>
+                </div>
+                
+                 <div class="info-section">
+                    <h5 data-translate-key="about_certs_title">الشهادات المعتمدة</h5>
+                    <div class="certs-grid">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjgh5WE5xJh7aRQHuoowFnN9XRDm0JTX2OE0qmB27B4DsScJAAw4HNFJWKfF-FLFcoFaNBX9BP6K8OdGv25ADXYTVzI5Z1W5NwXOItflBeIxHYZJ9otUJDGgzxEl8DoNhyK5-VGqgNyN4oVg4tg3oe0Fd7xQau67us8Rg9E8wreaN7csWJHMmXLJWdZJ3sx/w252-h252/university-of-oxford-badge-logo.png" alt="Oxford">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg5FwgLgDDYFHCjP9gYUlrQOSGgS8I2EoYwOdFREipA_rPuMp-GxsdumuF74QleqcIP2adDlnKmSa03CXPKbhGTbaqb2jchO0kuyTDg8L3gQ2OjDqy0cHV3w-9Gu_-jX9nXj4CVejhs8hyphenhyphenzJgUQWLWW0AOwIoi7l9THGbuyQ5yhNwOoi7MPLzSb0CAh6is/s320/673468.png" alt="Company 1">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjH8CaE20YHoSwd2tDRb2uh3QT9_fhxdGv0pfvRh4qoXw_wr_B6fMJLHF6OSszTD5y2BUSfTkwQx5lw7UMFUiEIsqUqU7i4z203NKC9wcTAYhRf5r4BD1xiMucTqG5vrjYQ25Ap4ITQU57zpqPBYHO2L30VNG7Hq-rdcE65G_bT1iq197_M4EO3kxogf0Q/w168-h168/882726.png" alt="Company 2">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhPycIR_qdGEwozH0r5pKm8SXFBEL1jUi3rl8qFstPkn9P-UXxWEKotMorH5gNSs_uUy0eoqfz71TK_iheKx6BfePKw8TAIy6MWF_9saoAbZSHZYikV0eAx8BREPsvXZZsvZLAn5TrPBf1qFy8r57wMMEOAiRZPamuLPkWSFmXoxZqjcBNcP0iAW-3YDK0/w152-h152/882749.png" alt="Company 3">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiPVXpjGMML7_Qj-2c-a3KOybMzdB9T4SFzYI0hL9EYgvj6WS_7WpIbDX-27y2eGTmNUbWGgGgKqBeWH42XpHQ8GR_UtF8tvl9vKZHQQmuyH7fZQ4lex9Sd-N2URxGrqa8HTbp9Oh5bckOKNUIVxgRiTn9y42QKWgG1mw_wD4te5erdrO3o7YOBVi3i-cE/w211-h211/7611770.png" alt="Company 4">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEioC4aVpzDV0C9WMQk7yiqT75FsA61aj-OiGFrPOgNlEwlNBQl9o5pwLTpuP1MkAPDKxPMphhlXB2g46Ddw3z0IjwBxBsAHlvwCWJkl1wUIzSz9pqjmJ_xrjJEIfnR0yhtlvF7a2Ya7Yx-s_p-d9VDpwxtcy2fxE7p3FNq7eCejabIDEFKv5enHhCMkvQg/w179-h179/amazon-1331550885972433276.png" alt="Amazon">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj3ekp13xqwuXwELEvGxtaFbxdX_E6CNmG2zdElPyqTxtn3HaG-bBNVH8vfvr9Me9AMp1G3OOgfu8iFPws3_qG0j2Zo_SJYpSalIflVaL_cXF3XnVgIXpbSfMrqlvpKtgBDacAJD_5Ng8jg7k9JtogS3BkcirIgBZO0TdvzLWvL7f41zqNXoBKrIdIgX7o/s1600/free-microsoft-1868944-1583108.webp" alt="Microsoft">
+                        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg0OtMPrjKxPy25LTD3NlXj1lO18LGRphI5HfnvZNysgj4sUhwrFjeq3-ye7Nwk4cl35F65VWYN95KjYT8qm4D9suqENqnt4u3vUXlK1nqcsAuOJ9kz1tr7pNlCJvSg_Hg8KaFjPHZjNogTA4Oqpr1xpiA5MQ45rmd_cpt4NxIKyATVjFNqm4wnlhJU5aaS/w234-h234/882738.png" alt="Company 5">
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h5 data-translate-key="about_contact_title">للتواصل والأعمال</h5>
+                    <p><strong>Email:</strong> zgzezoapps@gmail.com</p>
+                    <div class="social-card">
+                        <center>
+                          <div class="profileimage">
+                            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgWOkKWcrjfXetBqFUfU6YnHpqUS5xeGP5mcGoGliJbtghkSmBavoXlNipoLf_LFGSjUU2mkZ3FeUotucktqKIVmKj7WekWjFk7NdU_z_ZAnZDyyvdIn2MMvq4D0rbimXcXz5X3ZkCoYcE6ggwt-gRHrX9Iptyb0O6jA3Y8Gwh6a8Ir0f_zlUxJwUaZL05E/s1280/snapedit_1741900259898.png" alt="ZIAD GAMAL" />
+                          </div>
+                          <div class="Name"><p>ZIAD GAMAL</p></div>
+                          <div class="socialbar">
+                            <a id="facebook" href="https://www.facebook.com/ziad.ziad.75641" target="_blank"><svg viewbox="0 0 16 16" class="bi bi-facebook" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951z"></path></svg></a>
+                            <a id="instagram" href="https://www.instagram.com/zg_ziad_gamal/" target="_blank"><svg viewbox="0 0 16 16" class="bi bi-instagram" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.917 3.917 0 0 0-1.417.923A3.927 3.927 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.916 3.916 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.926 3.926 0 0 0-.923-1.417A3.911 3.911 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0h.003zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599.28.28.453.546.598.92.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.47 2.47 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.478 2.478 0 0 1-.92-.598 2.48 2.48 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233 0-2.136.008-2.388.046-3.231.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92.28-.28.546-.453.92-.598.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045v.002zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92zm-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217zm0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334z"></path></svg></a>
+                            <a id="whatsapp" href="https://api.whatsapp.com/send/?phone=201202377778" target="_blank"><svg viewbox="0 0 16 16" class="bi bi-whatsapp" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.05-.084-.182-.133-.38-.232z"></path></svg></a>
+                            <a id="telegram" href="https://t.me/ZG_ZIAD" target="_blank"><svg viewbox="0 0 16 16" class="bi bi-telegram" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM8.287 5.906c-.778.324-2.334.994-4.666 2.01-.378.15-.577.298-.595.442-.03.243.275.339.69.47l.175.055c.408.133.958.288 1.243.294.26.006.549-.1.868-.32 2.179-1.471 3.304-2.214 3.374-2.23.05-.012.12-.026.166.016.047.041.042.12.037.141-.03.129-1.227 1.241-1.846 1.817-.193.18-.33.307-.358.336a8.154 8.154 0 0 1-.188.186c-.38.366-.664.64.015 1.088.327.216.589.393.85.571.284.194.568.387.936.629.093.06.183.125.27.187.331.236.63.448.997.414.214-.02.435-.22.547-.82.265-1.417.786-4.486.906-5.751a1.426 1.426 0 0 0-.013-.315.337.337 0 0 0-.114-.217.526.526 0 0 0-.31-.093c-.3.005-.763.166-2.984 1.09z"></path></svg></a>
+                            <a id="youtube" href="https://www.youtube.com/channel/UCr9pR-04MZErOy96VteNBlQ" target="_blank"><svg viewbox="0 0 16 16" class="bi bi-youtube" fill="currentColor" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M8.051 1.999h.089c.822.003 4.987.033 6.11.335a2.01 2.01 0 0 1 1.415 1.42c.101.38.172.883.22 1.402l.01.104.022.26.008.104c.065.914.073 1.77.074 1.957v.075c-.001.194-.01 1.108-.082 2.06l-.008.105-.009.104c-.05.572-.124 1.14-.235 1.558a2.007 2.007 0 0 1-1.415 1.42c-1.16.312-5.569.334-6.18.335h-.142c-.309 0-1.587-.006-2.927-.052l-.17-.006-.087-.004-.171-.007-.171-.007c-1.11-.049-2.167-.128-2.654-.26a2.007 2.007 0 0 1-1.415-1.419c-.111-.417-.185-.986-.235-1.558L.09 9.82l-.008-.104A31.4 31.4 0 0 1 0 7.68v-.123c.002-.215.01-.958.064-1.778l.007-.103.003-.052.008-.104.022-.26.01-.104c.048-.519.119-1.023.22-1.402a2.007 2.007 0 0 1 1.415-1.42c.487-.13 1.544-.21 2.654-.26l.17-.007.172-.006.086-.003.171-.007A99.788 99.788 0 0 1 7.858 2h.193zM6.4 5.209v4.818l4.157-2.408L6.4 5.209z"></path></svg></a>
+                          </div>
+                        </center>
+                      </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="about-modal-close-btn-footer" class="btn-glass btn-secondary" data-translate-key="close">إغلاق</button>
+            </div>
+        </div>
+    </div>
+    <!-- END: ADDED ABOUT MODAL -->
+
+
+<script>
+// =========================================================================
+// SECTION A: GLOBAL SCRIPT, TRANSLATIONS & ADVANCED SETTINGS
+// =========================================================================
+document.addEventListener('DOMContentLoaded', () => {
+    // --- START: ADDED RIGHT-CLICK PREVENTION ---
+    // This line prevents the default right-click context menu from appearing.
+    document.addEventListener('contextmenu', event => event.preventDefault());
+    // --- END: ADDED RIGHT-CLICK PREVENTION ---
+
+    const body = document.body;
+    const docElem = document.documentElement;
+    
+    const translations = {
+        home_title: { en: 'Convert Your Files Easily & Quickly', ar: 'حوّل ملفاتك بسهولة وسرعة', zh: '轻松快速地转换您的文件' },
+        home_subtitle: { en: 'Choose the file type you want to convert and start now. A free and secure service for converting images, videos, and audio.', ar: 'اختر نوع الملف الذي تريد تحويله وابدأ الآن. خدمة مجانية وآمنة لتحويل الصور والفيديوهات والصوتيات.', zh: '选择您要转换的文件类型并立即开始。一个免费、安全的服务，用于转换图像、视频和音频。' },
+        image_converter_title: { en: 'Image Converter', ar: 'محوّل الصور', zh: '图像转换器' },
+        image_converter_desc: { en: 'Change format of your images to JPG, PNG, WEBP, etc.', ar: 'غيّر صيغة صورك إلى JPG, PNG, WEBP وغيرها.', zh: '将您的图像格式更改为JPG、PNG、WEBP等。' },
+        video_converter_title: { en: 'Video Converter', ar: 'محوّل الفيديو', zh: '视频转换器' },
+        video_converter_desc: { en: 'Convert your videos to MP4, AVI, MOV for any device.', ar: 'حوّل فيديوهاتك إلى MP4, AVI, MOV لتتوافق مع أي جهاز.', zh: '将您的视频转换为MP4、AVI、MOV以兼容任何设备。' },
+        audio_converter_title: { en: 'Audio Converter', ar: 'محوّل الصوتيات', zh: '音频转换器' },
+        audio_converter_desc: { en: 'Change format of your audio files from MP3 to WAV or M4A.', ar: 'غيّر صيغة ملفاتك الصوتية من MP3 إلى WAV أو M4A.', zh: '将您的音频文件格式从MP3更改为WAV或M4A。' },
+        back_to_home: { en: 'Back', ar: 'العودة', zh: '返回' },
+        upload_prompt: { en: 'Drag & drop your file here, or click to select', ar: 'اسحب وأفلت ملفك هنا، أو انقر للاختيار', zh: '将文件拖放到此处，或点击选择' },
+        convert_to: { en: 'Convert to:', ar: 'حوّل إلى:', zh: '转换为：' },
+        convert_btn: { en: 'Convert', ar: 'تحويل', zh: '转换' },
+        converting_btn: { en: 'Converting...', ar: 'جاري التحويل...', zh: '转换中...' },
+        convert_another_btn: { en: 'Convert Another File', ar: 'تحويل ملف آخر', zh: '转换另一个文件' },
+        success_message: { en: 'Conversion Successful!', ar: 'تم التحويل بنجاح!', zh: '转换成功！' },
+        download_btn: { en: 'Download File', ar: 'تنزيل الملف', zh: '下载文件' },
+        error_no_format: { en: 'Please select a format to convert to.', ar: 'الرجاء اختيار صيغة للتحويل إليها.', zh: '请选择要转换的格式。' },
+        toggle_theme: { en: 'Toggle Theme', ar: 'تبديل الوضع', zh: '切换主题' },
+        lang_ar: { en: 'Arabic', ar: 'العربية', zh: '阿拉伯语' },
+        lang_en: { en: 'English', ar: 'English', zh: 'English', zh: '英语' },
+        lang_zh: { en: 'Chinese', ar: 'الصينية', zh: '中文' },
+        settings_title: { en: 'Settings', ar: 'الإعدادات', zh: '设置' },
+        settings_display_title: { en: 'Display Settings', ar: 'إعدادات العرض', zh: '显示设置'},
+        settings_font_size: { en: 'Font Size', ar: 'حجم الخط', zh: '字体大小'},
+        settings_appearance_title: { en: 'Appearance', ar: 'المظهر', zh: '外观' },
+        settings_primary_color: { en: 'Primary Color', ar: 'اللون الأساسي', zh: '主色' },
+        animated_bg_label: { en: 'Animated Background', ar: 'خلفية متحركة', zh: '动画背景' },
+        settings_gradient_title: { en: 'Animated Background Colors', ar: 'ألوان الخلفية المتحركة', zh: '动画背景颜色' },
+        settings_light_mode: { en: 'Light Mode', ar: 'الوضع الفاتح', zh: '浅色模式' },
+        settings_dark_mode: { en: 'Dark Mode', ar: 'الوضع الداكن', zh: '深色模式' },
+        settings_color_1: { en: 'Color 1', ar: 'اللون 1', zh: '颜色 1' },
+        settings_color_2: { en: 'Color 2', ar: 'اللون 2', zh: '颜色 2' },
+        settings_color_3: { en: 'Color 3', ar: 'اللون 3', zh: '颜色 3' },
+        settings_color_4: { en: 'Color 4', ar: 'اللون 4', zh: '颜色 4' },
+        settings_reset_title: { en: 'Reset', ar: 'إعادة تعيين', zh: '重置'},
+        settings_reset_desc: { en: 'This will reset all appearance and layout settings to their default values.', ar: 'سيؤدي هذا إلى إعادة تعيين جميع إعدادات المظهر والتصميم إلى قيمها الافتراضية.', zh: '这会将所有外观和布局设置重置为默认值。'},
+        settings_reset_btn: { en: 'Reset All Settings', ar: 'إعادة ضبط كل الإعدادات', zh: '重置所有设置'},
+        privacy_policy_link: { en: 'Privacy Policy & Disclaimer', ar: 'سياسة الخصوصية وإخلاء المسؤولية', zh: '隐私政策与免责声明' },
+        privacy_policy_title: { en: 'Privacy Policy & Disclaimer', ar: 'سياسة الخصوصية وإخلاء المسؤولية', zh: '隐私政策与免责声明' },
+        privacy_accept_btn: { en: 'I Agree & Close', ar: 'أوافق وأغلق', zh: '我同意并关闭' },
+        close: { en: 'Close', ar: 'إغلاق', zh: '关闭' },
+        about_title: { en: 'About', ar: 'حول', zh: '关于' },
+        about_modal_title: { en: 'About the Developer', ar: 'حول المطور', zh: '关于开发者' },
+        about_name: { en: 'Ziad Gamal Shawky Muhammad Muhammad Yusuf', ar: 'زياد جمال شوقي محمد محمد يوسف', zh: '齐亚德·贾马尔·肖基·穆罕默德·穆罕默德·优素福' },
+        about_dob: { en: 'Date of Birth: 23/1/2003', ar: 'تاريخ الميلاد: 23/1/2003', zh: '出生日期：2003年1月23日' },
+        about_skills_title: { en: 'Abilities', ar: 'القدرات', zh: '能力' },
+        about_skill_1: { en: 'Creating and developing websites.', ar: 'إنشاء وتطوير مواقع الويب.', zh: '创建和开发网站。' },
+        about_skill_2: { en: 'Producing motion graphics videos with voice-overs in multiple dialects.', ar: 'إنتاج فيديوهات موشن جرافيك مع تعليق صوتي بلهجات متعددة.', zh: '制作带有多种方言配音的动态图形视频。' },
+        about_skill_3: { en: 'Designing Android and desktop applications (e.g., ZG ZEZO APPS, ZGPT).', ar: 'تصميم برامج اندرويد و برامج للكمبيوتر مثل ZG ZEZO APPS و ZGPT وغيرها.', zh: '设计安卓和桌面应用程序（例如 ZG ZEZO APPS, ZGPT）。' },
+        about_experience_title: { en: 'Key Works', ar: 'أبرز الأعمال', zh: '主要作品' },
+        about_exp_1: { en: 'Worked with Al Dar Al Arabi Saudi Company (19/5/2019).', ar: 'العمل مع شركة الدار العربي السعودية (19/5/2019).', zh: '与沙特阿拉伯达尔公司合作（2019年5月19日）。' },
+        about_exp_2: { en: 'Participated in the Great Quran project, developing apps for Android and iPhone.', ar: 'المشاركة في مشروع القرآن العظيم وتطوير برامج للأندرويد والآيفون.', zh: '参与“伟大的古兰经”项目，为安卓和iPhone开发应用程序。' },
+        about_exp_3: { en: 'Designed graphics for GAMES 2EGYPT.', ar: 'تصميم صور لـ GAMES 2EGYPT.', zh: '为GAMES 2EGYPT设计图形。' },
+        about_exp_5: { en: 'Contributor to projects at Huawei.', ar: 'أحد المشاركين في مشاريع شركة Huawei.', zh: '华为项目贡献者。' },
+        about_projects_title: { en: 'My Projects', ar: 'مشاريعي', zh: '我的项目' },
+        about_certs_title: { en: 'Certifications', ar: 'الشهادات المعتمدة', zh: '认证证书' },
+        about_contact_title: { en: 'For Business & Contact', ar: 'للتواصل والأعمال', zh: '商务与联系' },
+        // --- START: ADDED SERVICES TRANSLATIONS ---
+        our_services_btn: { en: 'Other Services', ar: 'خدماتنا الأخرى', zh: '其他服务' },
+        our_services_title: { en: 'View our other services', ar: 'عرض خدماتنا الأخرى', zh: '查看我们的其他服务' },
+        // --- END: ADDED SERVICES TRANSLATIONS ---
+    };
+    let currentLanguage = 'ar';
+    window.translate = (key) => translations[key]?.[currentLanguage] || key;
+
+    function setLanguage(lang, save = true) {
+        currentLanguage = lang;
+        if (save) localStorage.setItem('zg-converter-lang', lang);
+        docElem.lang = lang;
+        docElem.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        body.className = body.className.replace(/lang-(en|ar|zh)/g, '').trim();
+        body.classList.add(`lang-${lang}`);
+        document.querySelectorAll('[data-translate-key], [data-translate-title]').forEach(el => {
+            const key = el.dataset.translateKey || el.dataset.translateTitle;
+            if (!key || !translations[key] || !translations[key][lang]) return;
+            const target = el.querySelector('span:not(.slider)') || el;
+            if (el.dataset.translateKey) { target.textContent = translations[key][lang]; }
+            if (el.dataset.translateTitle) { el.title = translations[key][lang]; }
+        });
+        document.querySelector('.current-lang-text').textContent = translations[`lang_${lang}`][lang];
+        document.querySelector('.language-switcher-dropdown').style.display = 'none';
+        
+        // Close services dropdown on lang change
+        const servicesDropdown = document.querySelector('.services-dropdown');
+        if(servicesDropdown) servicesDropdown.style.display = 'none';
+
+        document.querySelectorAll('.privacy-modal .lang-content').forEach(div => div.style.display = 'none');
+        const privacyContent = document.getElementById(`privacy-content-${lang}`);
+        if(privacyContent) privacyContent.style.display = 'block';
+        
+        if(window.FileConverter) { window.FileConverter.updateUIText(); }
+    }
+
+    // Language switcher logic
+    document.querySelector('.language-switcher button').addEventListener('click', (e) => {
+        e.stopPropagation(); const dropdown = e.currentTarget.nextElementSibling;
+        dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    });
+    document.querySelector('.language-switcher-dropdown').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') setLanguage(e.target.dataset.lang); });
+    
+    // START: ADDED SERVICES DROPDOWN LOGIC
+    const servicesBtn = document.getElementById('services-btn');
+    const servicesDropdown = document.querySelector('.services-dropdown');
+    servicesBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        servicesDropdown.style.display = servicesDropdown.style.display === 'block' ? 'none' : 'block';
+    });
+    // END: ADDED SERVICES DROPDOWN LOGIC
+
+    // Global click listener to close dropdowns
+    document.addEventListener('click', (e) => { 
+        if (!e.target.closest('.language-switcher')) { 
+            document.querySelector('.language-switcher-dropdown').style.display = 'none'; 
+        }
+        if (!e.target.closest('.services-switcher')) { 
+            servicesDropdown.style.display = 'none';
+        }
+    });
+
+    document.getElementById('copyright-year').textContent = new Date().getFullYear();
+
+    // =========================================================================
+    // MODALS & ADVANCED SETTINGS LOGIC
+    // =========================================================================
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsOverlay = document.getElementById('settings-modal-overlay');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const resetSettingsBtn = document.getElementById('reset-settings-btn');
+    
+    const aboutToggleBtn = document.getElementById('about-toggle-btn');
+    const aboutModal = document.getElementById('about-modal-overlay');
+    const aboutModalCloseBtn = document.getElementById('about-modal-close-btn');
+    const aboutModalCloseBtnFooter = document.getElementById('about-modal-close-btn-footer');
+
+    // --- Control References ---
+    const animatedBgToggle = document.getElementById('animated-bg-toggle');
+    const fontSizeSlider = document.getElementById('font-size-slider');
+    const fontSizeValue = document.getElementById('font-size-value');
+    const primaryColorPicker = document.getElementById('primary-color-picker');
+    const gradientPickers = document.querySelectorAll('.gradient-controls input[type="color"]');
+
+    // --- Functions to apply settings ---
+    const applyTheme = (theme) => { body.classList.toggle('dark-mode', theme === 'dark'); };
+    const applyAnimationState = (isPaused) => { body.classList.toggle('animation-paused', isPaused); animatedBgToggle.checked = !isPaused; };
+    const applyFontSize = (size) => { docElem.style.fontSize = `${size}px`; fontSizeSlider.value = size; fontSizeValue.textContent = `${size}px`; };
+    const applyPrimaryColor = (color) => { docElem.style.setProperty('--primary-color', color); primaryColorPicker.value = color; };
+    const applyGradientColor = (cssVar, color) => { docElem.style.setProperty(cssVar, color); const picker = document.querySelector(`input[data-css-var="${cssVar}"]`); if(picker) picker.value = color; };
+    
+    // --- Event Listeners for settings controls ---
+    document.querySelector('.theme-toggle').addEventListener('click', () => { const newTheme = body.classList.contains('dark-mode') ? 'light' : 'dark'; applyTheme(newTheme); localStorage.setItem('zg-converter-theme', newTheme); });
+    settingsBtn.addEventListener('click', () => settingsOverlay.classList.add('visible'));
+    closeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.remove('visible'));
+    settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) settingsOverlay.classList.remove('visible'); });
+    animatedBgToggle.addEventListener('change', () => { const isPaused = !animatedBgToggle.checked; applyAnimationState(isPaused); localStorage.setItem('zg-converter-animation-paused', isPaused); });
+    fontSizeSlider.addEventListener('input', (e) => { applyFontSize(e.target.value); localStorage.setItem('zg-converter-fontSize', e.target.value); });
+    primaryColorPicker.addEventListener('input', (e) => { applyPrimaryColor(e.target.value); localStorage.setItem('zg-converter-primaryColor', e.target.value); });
+    
+    gradientPickers.forEach(picker => {
+        picker.addEventListener('input', (e) => {
+            const cssVar = e.target.dataset.cssVar; const color = e.target.value;
+            applyGradientColor(cssVar, color);
+            let savedColors = JSON.parse(localStorage.getItem('zg-converter-gradientColors') || '{}');
+            savedColors[cssVar] = color;
+            localStorage.setItem('zg-converter-gradientColors', JSON.stringify(savedColors));
+        });
+    });
+
+    resetSettingsBtn.addEventListener('click', () => { if (confirm(window.translate('settings_reset_desc') + '\n' + (currentLanguage === 'ar' ? 'هل أنت متأكد؟' : 'Are you sure?'))) { Object.keys(localStorage).forEach(key => { if (key.startsWith('zg-converter-')) { localStorage.removeItem(key); } }); location.reload(); } });
+
+    // ABOUT MODAL LISTENERS
+    aboutToggleBtn.addEventListener('click', () => { aboutModal.style.display = 'flex'; });
+    aboutModalCloseBtn.addEventListener('click', () => { aboutModal.style.display = 'none'; });
+    aboutModalCloseBtnFooter.addEventListener('click', () => { aboutModal.style.display = 'none'; });
+    aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) { aboutModal.style.display = 'none'; } });
+
+    const privacyLink = document.getElementById('privacy-policy-link');
+    const privacyOverlay = document.getElementById('privacy-modal-overlay');
+    const closePrivacyBtn = document.getElementById('close-privacy-btn');
+    const acceptPrivacyBtn = document.getElementById('accept-privacy-btn');
+
+    const closePrivacyModal = () => privacyOverlay.classList.remove('visible');
+    
+    privacyLink.addEventListener('click', (e) => { e.preventDefault(); privacyOverlay.classList.add('visible'); });
+    closePrivacyBtn.addEventListener('click', closePrivacyModal);
+    acceptPrivacyBtn.addEventListener('click', closePrivacyModal);
+    privacyOverlay.addEventListener('click', (e) => { if (e.target === privacyOverlay) closePrivacyModal(); });
+
+    // --- Function to Load All Settings on Startup ---
+    function loadAllSettings() {
+        const savedTheme = localStorage.getItem('zg-converter-theme') || 'dark'; applyTheme(savedTheme);
+        const savedLang = localStorage.getItem('zg-converter-lang') || 'ar'; setLanguage(savedLang, false);
+        const savedAnimationState = localStorage.getItem('zg-converter-animation-paused') === 'true'; applyAnimationState(savedAnimationState);
+        const savedFontSize = localStorage.getItem('zg-converter-fontSize') || 16; applyFontSize(savedFontSize);
+        const savedPrimaryColor = localStorage.getItem('zg-converter-primaryColor') || (savedTheme === 'dark' ? '#3b9bff' : '#007bff'); applyPrimaryColor(savedPrimaryColor);
+        const savedGradientColors = JSON.parse(localStorage.getItem('zg-converter-gradientColors') || '{}');
+        const computedStyle = getComputedStyle(docElem);
+        gradientPickers.forEach(picker => {
+            const cssVar = picker.dataset.cssVar;
+            const color = savedGradientColors[cssVar] || computedStyle.getPropertyValue(cssVar).trim();
+            applyGradientColor(cssVar, color);
+        });
+    }
+    
+    loadAllSettings();
+});
+</script>
+
+<script>
+// =========================================================================
+// SECTION B: FILE CONVERTER CORE LOGIC (NO CHANGES)
+// =========================================================================
+document.addEventListener('DOMContentLoaded', () => {
+    const FileConverter = {
+        homepageView: document.getElementById('homepage-view'), converterView: document.getElementById('converter-view'), categoryCards: document.querySelectorAll('.category-card'), backToHomeBtn: document.getElementById('back-to-home-btn'), converterTitle: document.getElementById('converter-title').querySelector('span'), converterIcon: document.getElementById('converter-title').querySelector('i'), uploadArea: document.getElementById('upload-area'), fileInput: document.getElementById('file-input'), filePreviewSection: document.getElementById('file-preview-section'), fileNameEl: document.getElementById('file-name'), fileSizeEl: document.getElementById('file-size'), fileIconEl: document.getElementById('file-icon'), optionsSection: document.getElementById('options-section'), formatSelect: document.getElementById('format-select'), convertBtn: document.getElementById('convert-btn'), progressSection: document.getElementById('progress-section'), progressBar: document.getElementById('progress-bar'), downloadSection: document.getElementById('download-section'), downloadBtn: document.getElementById('download-btn'), resetBtn: document.getElementById('reset-btn'),
+        currentType: null, uploadedFile: null,
+        CONVERSION_FORMATS: { image: { icon: 'image', title_key: 'image_converter_title', formats: ['PNG', 'JPG', 'WEBP', 'GIF', 'BMP', 'TIFF', 'SVG', 'ICO', 'HEIC'] }, video: { icon: 'video', title_key: 'video_converter_title', formats: ['MP4', 'AVI', 'MOV', 'MKV', 'WEBM', 'FLV', 'WMV', 'MPEG', '3GP'] }, audio: { icon: 'music', title_key: 'audio_converter_title', formats: ['MP3', 'WAV', 'M4A', 'FLAC', 'OGG', 'AAC', 'WMA', 'AIFF', 'AMR'] } },
+        init() { this.bindEvents(); feather.replace(); },
+        bindEvents() {
+            this.categoryCards.forEach(card => card.addEventListener('click', () => this.showConverter(card.dataset.type))); this.backToHomeBtn.addEventListener('click', () => this.showHomepage()); this.uploadArea.addEventListener('click', () => this.fileInput.click()); this.fileInput.addEventListener('change', (e) => this.handleFileSelect(e.target.files)); this.uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); this.uploadArea.classList.add('dragover'); }); this.uploadArea.addEventListener('dragleave', () => this.uploadArea.classList.remove('dragover')); this.uploadArea.addEventListener('drop', (e) => this.handleFileDrop(e)); this.convertBtn.addEventListener('click', () => this.startConversion()); this.downloadBtn.addEventListener('click', () => this.simulateDownload()); this.resetBtn.addEventListener('click', () => this.resetConverterState());
+        },
+        showHomepage() { this.converterView.classList.add('hidden'); this.homepageView.classList.remove('hidden'); this.homepageView.classList.remove('animate__fadeOut'); this.homepageView.classList.add('animate__fadeIn'); },
+        showConverter(type) {
+            this.currentType = type; const config = this.CONVERSION_FORMATS[type]; if (!config) return; this.updateUIText(); this.formatSelect.innerHTML = ''; config.formats.forEach(format => { const option = document.createElement('option'); option.value = format.toLowerCase(); option.textContent = format; this.formatSelect.appendChild(option); }); this.fileInput.accept = `${type}/*`; this.resetConverterState(); this.homepageView.classList.add('hidden'); this.converterView.classList.remove('hidden'); this.converterView.classList.remove('animate__fadeOut'); this.converterView.classList.add('animate__fadeIn');
+        },
+        updateUIText() { if (!this.currentType) return; const config = this.CONVERSION_FORMATS[this.currentType]; this.converterTitle.textContent = window.translate(config.title_key); this.converterIcon.setAttribute('data-feather', config.icon); feather.replace({ width: '28', height: '28' }); },
+        handleFileSelect(files) { if (files.length > 0) this.processFile(files[0]); },
+        handleFileDrop(e) { e.preventDefault(); this.uploadArea.classList.remove('dragover'); if (e.dataTransfer.files.length > 0) this.processFile(e.dataTransfer.files[0]); },
+        processFile(file) { this.uploadedFile = file; this.uploadArea.classList.add('hidden'); this.filePreviewSection.classList.remove('hidden'); this.optionsSection.classList.remove('hidden'); this.convertBtn.classList.remove('hidden'); this.fileNameEl.textContent = file.name; this.fileSizeEl.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`; this.fileIconEl.setAttribute('data-feather', this.CONVERSION_FORMATS[this.currentType].icon); feather.replace(); this.convertBtn.disabled = false; },
+        startConversion() {
+            if (!this.uploadedFile || !this.formatSelect.value) { alert(window.translate('error_no_format')); return; }
+            this.convertBtn.disabled = true; this.convertBtn.querySelector('span').textContent = window.translate('converting_btn'); this.backToHomeBtn.disabled = true; this.progressSection.classList.remove('hidden'); this.optionsSection.classList.add('hidden'); this.filePreviewSection.classList.add('hidden'); this.convertBtn.classList.add('hidden');
+            let progress = 0; this.progressBar.style.width = '0%'; this.progressBar.textContent = '0%';
+            const interval = setInterval(() => { progress += Math.floor(Math.random() * 10) + 5; if (progress >= 100) { progress = 100; clearInterval(interval); this.onConversionComplete(); } this.progressBar.style.width = `${progress}%`; this.progressBar.textContent = `${progress}%`; }, 300);
+        },
+        onConversionComplete() { this.progressSection.classList.add('hidden'); this.downloadSection.classList.remove('hidden'); this.backToHomeBtn.disabled = false; feather.replace(); },
+        simulateDownload() {
+            if (!this.uploadedFile) return; const originalName = this.uploadedFile.name; const targetFormat = this.formatSelect.value; const nameWithoutExtension = originalName.substring(0, originalName.lastIndexOf('.')); const newFileName = `${nameWithoutExtension}.${targetFormat}`; const link = document.createElement('a'); link.href = URL.createObjectURL(this.uploadedFile); link.download = newFileName; document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(link.href);
+        },
+        resetConverterState() { this.uploadedFile = null; this.fileInput.value = ''; this.uploadArea.classList.remove('hidden'); this.filePreviewSection.classList.add('hidden'); this.optionsSection.classList.add('hidden'); this.progressSection.classList.add('hidden'); this.downloadSection.classList.add('hidden'); this.convertBtn.classList.remove('hidden'); this.convertBtn.disabled = true; this.backToHomeBtn.disabled = false; this.convertBtn.querySelector('span').textContent = window.translate('convert_btn'); }
+    };
+    window.FileConverter = FileConverter; FileConverter.init();
+});
+</script>
+
+</body>
+</html>
